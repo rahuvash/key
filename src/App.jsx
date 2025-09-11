@@ -13,6 +13,7 @@ import QuestionsPage from "./pages/QuestionsPage";
 import UserDetailsPage from "./pages/UserDetailsPage";
 import AnswerQuestion from "./pages/AnswerQuestion";
 import ProgramsPage from "./pages/ProgramsPage";
+import FormsPage from './pages/FormsPage';
 import ThankYou from "./pages/ThankYou";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -123,6 +124,8 @@ function App() {
                           setCurrentPage={setCurrentPage}
                         />
                       );
+                    case "forms":
+                      return <FormsPage />;
                     default:
                       return <DashboardPage />;
                   }
