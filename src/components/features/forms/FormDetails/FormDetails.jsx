@@ -13,13 +13,15 @@ import {
   LinkIcon,
   CalendarIcon,
   UserIcon,
-  ClockIcon
+  ClockIcon,
+  XMarkIcon
 } from "@heroicons/react/24/outline";
 import FormPreview from "../FormPreview/FormPreview";
 
 const FormDetails = ({ formId, onBack, onEditForm }) => {
   const [form, setForm] = useState(null);
   const [responses, setResponses] = useState([]);
+  const [selectedResponse, setSelectedResponse] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingResponses, setIsLoadingResponses] = useState(false);
   const [error, setError] = useState("");
@@ -116,11 +118,22 @@ const FormDetails = ({ formId, onBack, onEditForm }) => {
         await formsAPI.deleteFormResponse(responseId);
         fetchFormResponses();
         fetchResponseStats();
+        if (selectedResponse && selectedResponse._id === responseId) {
+          setSelectedResponse(null);
+        }
       } catch (err) {
         setError("Failed to delete response");
         console.error("Error deleting response:", err);
       }
     }
+  };
+
+  const handleViewResponse = (response) => {
+    setSelectedResponse(response);
+  };
+
+  const handleCloseResponseView = () => {
+    setSelectedResponse(null);
   };
 
   const formatDate = (dateString) => {
@@ -147,7 +160,7 @@ const FormDetails = ({ formId, onBack, onEditForm }) => {
   };
 
   const renderResponseValue = (field, value) => {
-    if (!value) return "-";
+    if (!value && value !== 0) return "-";
     
     if (Array.isArray(value)) {
       return value.join(", ");
@@ -189,6 +202,91 @@ const FormDetails = ({ formId, onBack, onEditForm }) => {
 
   return (
     <div>
+      {/* Response Detail Modal */}
+      {selectedResponse && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-xl font-semibold text-gray-800">Response Details</h2>
+              <button
+                onClick={handleCloseResponseView}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <XMarkIcon className="h-6 w-6" />
+              </button>
+            </div>
+            
+            <div className="p-6">
+              {/* Response Metadata */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500">Submitted On</h3>
+                  <p className="text-gray-900">{formatDate(selectedResponse.createdAt)}</p>
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500">Status</h3>
+                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeColor(selectedResponse.status)}`}>
+                    {selectedResponse.status.replace('_', ' ').toUpperCase()}
+                  </span>
+                </div>
+                {selectedResponse.submittedBy && (
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500">Submitted By</h3>
+                    <p className="text-gray-900">{selectedResponse.submittedBy.name}</p>
+                    <p className="text-sm text-gray-600">{selectedResponse.submittedBy.email}</p>
+                  </div>
+                )}
+                {selectedResponse.client && (
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500">Client</h3>
+                    <p className="text-gray-900">{selectedResponse.client.name}</p>
+                    <p className="text-sm text-gray-600">{selectedResponse.client.email}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Response Data */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4">Form Responses</h3>
+                {form.fields?.map((field, index) => (
+                  <div key={index} className="border rounded-lg p-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h4 className="font-medium text-gray-800 mb-2">
+                          {field.label}
+                          {field.required && <span className="text-red-500 ml-1">*</span>}
+                        </h4>
+                        <p className="text-sm text-gray-600 mb-2">Type: {field.type}</p>
+                        <div className="bg-gray-50 p-3 rounded">
+                          <p className="text-gray-900">
+                            {renderResponseValue(field, selectedResponse.responses[field.name])}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end space-x-3 p-6 border-t">
+              <button
+                onClick={handleCloseResponseView}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+              >
+                Close
+              </button>
+              <button
+                onClick={() => handleDeleteResponse(selectedResponse._id)}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+              >
+                Delete Response
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex justify-between items-center mb-6">
         <div>
           <button
@@ -406,7 +504,7 @@ const FormDetails = ({ formId, onBack, onEditForm }) => {
                     <ChartBarIcon className="h-8 w-8 text-blue-600 mr-3" />
                     <div>
                       <p className="text-sm text-blue-600">Total Responses</p>
-                      <p className="text-2xl font-bold text-blue-800">{responseStats.total}</p>
+                      <p className="text-2xl font-bold text-blue-800">{responseStats.totalResponses}</p>
                     </div>
                   </div>
                 </div>
@@ -415,21 +513,21 @@ const FormDetails = ({ formId, onBack, onEditForm }) => {
                     <CalendarIcon className="h-8 w-8 text-green-600 mr-3" />
                     <div>
                       <p className="text-sm text-green-600">Last 7 Days</p>
-                      <p className="text-2xl font-bold text-green-800">{responseStats.last7Days}</p>
+                      <p className="text-2xl font-bold text-green-800">{responseStats.totalResponses}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-purple-50 p-4 rounded-lg">
+                {/* <div className="bg-purple-50 p-4 rounded-lg">
                   <div className="flex items-center">
                     <UserIcon className="h-8 w-8 text-purple-600 mr-3" />
                     <div>
                       <p className="text-sm text-purple-600">Completion Rate</p>
                       <p className="text-2xl font-bold text-purple-800">
-                        {form.submissions > 0 ? Math.round((responseStats.total / form.submissions) * 100) : 0}%
+                        {form.submissions > 0 ? Math.round((responseStats.totalResponses / form.submissions) * 100) : 0}%
                       </p>
                     </div>
                   </div>
-                </div>
+                </div> */}
               </div>
 
               {/* Responses Table */}
@@ -480,6 +578,9 @@ const FormDetails = ({ formId, onBack, onEditForm }) => {
                                 <UserIcon className="h-4 w-4 text-gray-400 mr-2" />
                                 <span className="text-sm text-gray-900">
                                   {response.submittedBy?.name || 'Anonymous'}
+                                  {response.submittedBy?.email && (
+                                    <span className="text-xs text-gray-500 block">{response.submittedBy.email}</span>
+                                  )}
                                 </span>
                               </div>
                             </td>
@@ -490,10 +591,10 @@ const FormDetails = ({ formId, onBack, onEditForm }) => {
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                               <button
-                                onClick={() => {/* View response details */}}
+                                onClick={() => handleViewResponse(response)}
                                 className="text-blue-600 hover:text-blue-900 mr-3"
                               >
-                                View
+                                View Details
                               </button>
                               <button
                                 onClick={() => handleDeleteResponse(response._id)}
@@ -509,8 +610,6 @@ const FormDetails = ({ formId, onBack, onEditForm }) => {
                   </div>
                 )}
               </div>
-
-              {/* Response Details Modal would go here */}
             </div>
           )}
         </div>
