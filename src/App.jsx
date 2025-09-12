@@ -13,10 +13,11 @@ import QuestionsPage from "./pages/QuestionsPage";
 import UserDetailsPage from "./pages/UserDetailsPage";
 import AnswerQuestion from "./pages/AnswerQuestion";
 import ProgramsPage from "./pages/ProgramsPage";
-import FormsPage from './pages/FormsPage';
+import FormsPage from "./pages/FormsPage";
 import ThankYou from "./pages/ThankYou";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import PublicForm from "./pages/PublicForm"; // Add this import
 import { authAPI } from "./services/api/auth";
 
 function App() {
@@ -52,10 +53,18 @@ function App() {
   return (
     <Router>
       <Routes>
+        {/* Public Routes */}
+        <Route path="/forms/public/:formId" element={<PublicForm />} />
+        <Route path="/thank-you" element={<ThankYou />} />
+
         <Route
           path="/login"
           element={
-            !isAuthenticated ? <Login onLogin={() => setIsAuthenticated(true)} /> : <Navigate to="/dashboard" replace />
+            !isAuthenticated ? (
+              <Login onLogin={() => setIsAuthenticated(true)} />
+            ) : (
+              <Navigate to="/dashboard" replace />
+            )
           }
         />
 
@@ -69,27 +78,34 @@ function App() {
             )
           }
         />
-        <Route path="/questions/:questionId" element={<AnswerQuestion />} />
-        <Route path="/thank-you" element={<ThankYou />} />
+
+        {/* Protected Routes */}
         <Route
           path="/programs"
           element={
             isAuthenticated ? (
               <Layout>
-                {({
-                  currentPage,
-                  setCurrentPage,
-                  selectedUserId,
-                  setSelectedUserId,
-                }) => {
-                  return <ProgramsPage />;
-                }}
+                <ProgramsPage />
               </Layout>
             ) : (
               <Navigate to="/login" replace />
             )
           }
         />
+
+        <Route
+          path="/forms"
+          element={
+            isAuthenticated ? (
+              <Layout>
+                <FormsPage />
+              </Layout>
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+
         <Route
           path="/*"
           element={
@@ -136,6 +152,7 @@ function App() {
             )
           }
         />
+        <Route path="/questions/:questionId" element={<AnswerQuestion />} />
       </Routes>
     </Router>
   );

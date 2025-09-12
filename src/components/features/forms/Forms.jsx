@@ -1,39 +1,53 @@
-// src/components/features/forms/Forms.jsx
+// src/components/features/forms/Forms.jsx (updated)
 import { useState } from 'react'
-import FormList from './FormList/FormList'
-import FormBuilder from './FormBuilder/FormBuilder'
+import FormList from './FormList/FormList.jsx'
+import FormDetails from './FormDetails/FormDetails'
+import FormCreate from './FormCreate/FormCreate'
 import { PlusIcon } from '@heroicons/react/24/outline'
 
 const Forms = () => {
   const [activeTab, setActiveTab] = useState('list')
   const [editingForm, setEditingForm] = useState(null)
+  const [selectedFormId, setSelectedFormId] = useState(null)
 
   const handleEditForm = (form) => {
     setEditingForm(form)
-    setActiveTab('builder')
+    setActiveTab('create')
   }
 
-  const handleCancelEdit = () => {
+  const handleViewDetails = (formId) => {
+    setSelectedFormId(formId)
+    setActiveTab('details')
+  }
+
+  const handleCancel = () => {
     setEditingForm(null)
+    setSelectedFormId(null)
     setActiveTab('list')
   }
 
   const handleSuccess = () => {
     setEditingForm(null)
+    setSelectedFormId(null)
     setActiveTab('list')
+  }
+
+  const handleAddForm = () => {
+    setEditingForm(null)
+    setActiveTab('create')
   }
 
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Forms</h1>
+        <h1 className="text-2xl font-bold text-gray-800">Forms Management</h1>
         {activeTab === 'list' && (
           <button 
-            onClick={() => setActiveTab('builder')}
-            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover flex items-center"
+            onClick={handleAddForm}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
           >
             <PlusIcon className="h-5 w-5 mr-1" />
-            Create New Form
+            Add Form
           </button>
         )}
       </div>
@@ -47,11 +61,18 @@ const Forms = () => {
             >
               Form List
             </button>
-            {activeTab === 'builder' && (
+            {activeTab === 'create' && (
               <button
-                className={`px-6 py-3 text-sm font-medium ${activeTab === 'builder' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+                className={`px-6 py-3 text-sm font-medium ${activeTab === 'create' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
               >
                 {editingForm ? 'Edit Form' : 'Create Form'}
+              </button>
+            )}
+            {activeTab === 'details' && (
+              <button
+                className={`px-6 py-3 text-sm font-medium ${activeTab === 'details' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+              >
+                Form Details
               </button>
             )}
           </nav>
@@ -61,13 +82,22 @@ const Forms = () => {
           {activeTab === 'list' && (
             <FormList 
               onEditForm={handleEditForm}
+              onViewDetails={handleViewDetails}
+              onAddForm={handleAddForm}
             />
           )}
-          {activeTab === 'builder' && (
-            <FormBuilder 
-              form={editingForm} 
-              onCancel={handleCancelEdit}
+          {activeTab === 'create' && (
+            <FormCreate 
+              form={editingForm}
+              onCancel={handleCancel}
               onSuccess={handleSuccess}
+            />
+          )}
+          {activeTab === 'details' && (
+            <FormDetails 
+              formId={selectedFormId}
+              onBack={handleCancel}
+              onEditForm={handleEditForm}
             />
           )}
         </div>
