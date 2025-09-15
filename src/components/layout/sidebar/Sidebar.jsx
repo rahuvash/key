@@ -19,7 +19,7 @@ const Sidebar = ({ currentPage, setCurrentPage }) => {
     { id: 'programs', label: 'Programs', icon: <ClipboardDocumentListIcon className="w-5 h-5" /> },
     { type: 'separator', label: 'Content' },
     { id: 'forms', label: 'Forms', icon: <DocumentTextIcon className="w-5 h-5" /> },
-    { id: 'reports', label: 'Reports', icon: <ChartPieIcon className="w-5 h-5" /> },
+    // { id: 'reports', label: 'Reports', icon: <ChartPieIcon className="w-5 h-5" /> },
     { id: 'settings', label: 'Settings', icon: <Cog6ToothIcon className="w-5 h-5" /> },
   ]
 

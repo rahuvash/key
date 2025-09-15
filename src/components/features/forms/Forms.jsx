@@ -44,7 +44,7 @@ const Forms = () => {
         {activeTab === 'list' && (
           <button 
             onClick={handleAddForm}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center"
+            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover flex items-center cursor-pointer"
           >
             <PlusIcon className="h-5 w-5 mr-1" />
             Add Form

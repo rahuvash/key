@@ -17,7 +17,8 @@ import FormsPage from "./pages/FormsPage";
 import ThankYou from "./pages/ThankYou";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import PublicForm from "./pages/PublicForm"; // Add this import
+import PublicForm from "./pages/PublicForm"; 
+import SettingsPage from "./pages/SettingsPage";
 import { authAPI } from "./services/api/auth";
 
 function App() {
@@ -81,6 +82,19 @@ function App() {
 
         {/* Protected Routes */}
         <Route
+          path="/settings"
+          element={
+            isAuthenticated ? (
+              <Layout>
+                <SettingsPage />
+              </Layout>
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+
+        <Route
           path="/programs"
           element={
             isAuthenticated ? (
@@ -142,6 +156,8 @@ function App() {
                       );
                     case "forms":
                       return <FormsPage />;
+                    case "settings": // Add settings to the sidebar navigation
+                      return <SettingsPage />;
                     default:
                       return <DashboardPage />;
                   }
