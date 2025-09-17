@@ -5,6 +5,7 @@ import {
   QuestionMarkCircleIcon,
   ClipboardDocumentListIcon,
   DocumentTextIcon,
+  ClipboardDocumentCheckIcon,
   ChartPieIcon,
   Cog6ToothIcon
 } from '@heroicons/react/24/outline'
@@ -16,6 +17,7 @@ const Sidebar = ({ currentPage, setCurrentPage }) => {
     { id: 'clients', label: 'Clients', icon: <UsersIcon className="w-5 h-5" /> },
     { type: 'separator', label: 'Online Test' },
     { id: 'questions', label: 'Questions', icon: <QuestionMarkCircleIcon className="w-5 h-5" /> },
+    { id: 'online-tests', label: 'Online Tests', icon: <ClipboardDocumentCheckIcon className="w-5 h-5" /> },
     { id: 'programs', label: 'Programs', icon: <ClipboardDocumentListIcon className="w-5 h-5" /> },
     { type: 'separator', label: 'Content' },
     { id: 'forms', label: 'Forms', icon: <DocumentTextIcon className="w-5 h-5" /> },

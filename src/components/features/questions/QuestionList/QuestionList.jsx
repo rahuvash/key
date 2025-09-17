@@ -241,9 +241,9 @@ const QuestionList = ({ onEditQuestion, onViewAnswers }) => {
                   <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  {/* <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Answers
-                  </th>
+                  </th> */}
                   <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Created
                   </th>
@@ -301,14 +301,14 @@ const QuestionList = ({ onEditQuestion, onViewAnswers }) => {
                         )}
                       </button>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {/* <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <button
                         onClick={() => onViewAnswers(question._id)}
                         className="text-[#b98f76] hover:text-[#a57d68] font-medium"
                       >
                         View Answers
                       </button>
-                    </td>
+                    </td> */}
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {new Date(question.createdAt).toLocaleDateString()}
                     </td>

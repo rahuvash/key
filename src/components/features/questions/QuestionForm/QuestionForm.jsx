@@ -1,56 +1,130 @@
-// src/components/features/questions/QuestionForm/QuestionForm.jsx (updated)
-import { useState, useEffect } from 'react'
-import { XMarkIcon } from '@heroicons/react/24/outline'
-import { questionsAPI } from '../../../../services/api/questions'
+// src/components/features/questions/QuestionForm/QuestionForm.jsx
+import { useState, useEffect } from "react";
+import { XMarkIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { questionsAPI } from "../../../../services/api/questions";
 
 const QuestionForm = ({ question, onCancel, onSuccess }) => {
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    category: 'General',
-    type: 'text',
-    options: '',
-    isRequired: false
-  })
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState('')
+    title: "",
+    description: "",
+    category: "General",
+    type: "mcq",
+    options: [
+      { text: "", isCorrect: false },
+      { text: "", isCorrect: false },
+    ],
+    isRequired: false,
+    points: 1,
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (question) {
       setFormData({
-        title: question.title || '',
-        description: question.description || '',
-        category: question.category || 'General',
-        type: question.type || 'text',
-        options: question.options ? question.options.join(', ') : '',
-        isRequired: question.isRequired || false
-      })
+        title: question.title || "",
+        description: question.description || "",
+        category: question.category || "General",
+        type: question.type || "mcq",
+        options:
+          question.options && question.options.length > 0
+            ? question.options.map((opt) =>
+                typeof opt === "string" ? { text: opt, isCorrect: false } : opt
+              )
+            : [
+                { text: "", isCorrect: false },
+                { text: "", isCorrect: false },
+              ],
+        isRequired: question.isRequired || false,
+        points: question.points || 1,
+      });
     }
-  }, [question])
+  }, [question]);
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target
-    setFormData(prev => ({
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }))
-    setError('')
-  }
+      [name]: type === "checkbox" ? checked : value,
+    }));
+    setError("");
+  };
+
+  const handleOptionChange = (index, field, value) => {
+    setFormData((prev) => {
+      const newOptions = [...prev.options];
+
+      if (field === "isCorrect") {
+        // If setting to correct, set all others to false (single correct answer)
+        newOptions.forEach((opt, i) => {
+          newOptions[i] = {
+            ...opt,
+            isCorrect: i === index ? value === "true" : false,
+          };
+        });
+      } else {
+        // For text changes
+        newOptions[index] = {
+          ...newOptions[index],
+          [field]: value,
+        };
+      }
+
+      return { ...prev, options: newOptions };
+    });
+  };
+
+  const addOption = () => {
+    setFormData((prev) => ({
+      ...prev,
+      options: [...prev.options, { text: "", isCorrect: false }],
+    }));
+  };
+
+  const removeOption = (index) => {
+    if (formData.options.length > 2) {
+      setFormData((prev) => ({
+        ...prev,
+        options: prev.options.filter((_, i) => i !== index),
+      }));
+    }
+  };
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
-    setIsLoading(true)
-    setError('')
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
 
     try {
       // Validate required fields
       if (!formData.title.trim()) {
-        throw new Error('Question title is required')
+        throw new Error("Question title is required");
       }
 
-      // Validate options for certain question types
-      if (['radio', 'checkbox', 'select'].includes(formData.type) && !formData.options.trim()) {
-        throw new Error('Options are required for this question type')
+      // Validate options
+      if (formData.options.length < 2) {
+        throw new Error("At least 2 options are required");
+      }
+
+      // Validate option texts
+      const emptyOptions = formData.options.filter((opt) => !opt.text.trim());
+      if (emptyOptions.length > 0) {
+        throw new Error("All options must have text");
+      }
+
+      // Validate at least one correct option
+      const hasCorrectOption = formData.options.some((opt) => opt.isCorrect);
+      if (!hasCorrectOption) {
+        throw new Error("At least one option must be marked as correct");
+      }
+
+      // Validate unique options
+      const optionTexts = formData.options.map((opt) =>
+        opt.text.toLowerCase().trim()
+      );
+      const uniqueOptions = new Set(optionTexts);
+      if (uniqueOptions.size !== formData.options.length) {
+        throw new Error("Options must be unique");
       }
 
       const questionData = {
@@ -58,57 +132,44 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
         description: formData.description.trim(),
         category: formData.category,
         type: formData.type,
-        isRequired: formData.isRequired
-      }
-
-      // Add options only for relevant question types
-      if (['radio', 'checkbox', 'select'].includes(formData.type)) {
-        questionData.options = formData.options
-      }
+        options: formData.options,
+        isRequired: formData.isRequired,
+        points: parseInt(formData.points) || 1,
+      };
 
       if (question) {
         // Update existing question
-        await questionsAPI.updateQuestion(question._id, questionData)
+        await questionsAPI.updateQuestion(question._id, questionData);
       } else {
         // Create new question
-        await questionsAPI.createQuestion(questionData)
+        await questionsAPI.createQuestion(questionData);
       }
 
-      onSuccess()
+      onSuccess();
     } catch (err) {
-      setError(err.response?.data?.message || err.message || 'Failed to save question')
+      setError(
+        err.response?.data?.message || err.message || "Failed to save question"
+      );
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
-
-  const questionTypes = [
-    { value: 'text', label: 'Text Input' },
-    { value: 'textarea', label: 'Text Area' },
-    { value: 'radio', label: 'Single Choice (Radio)' },
-    { value: 'checkbox', label: 'Multiple Choice (Checkbox)' },
-    { value: 'select', label: 'Dropdown' },
-    { value: 'email', label: 'Email' },
-    { value: 'date', label: 'Date' },
-    { value: 'number', label: 'Number' },
-    { value: 'file', label: 'File Upload' }
-  ]
+  };
 
   const categories = [
-    'General',
-    'Personal',
-    'Education',
-    'Work',
-    'Visa',
-    'Travel',
-    'Financial'
-  ]
+    "General",
+    "Healthcare",
+    "Education",
+    "Work",
+    "Technical",
+    "Safety",
+    "Compliance",
+  ];
 
   return (
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-semibold text-gray-800">
-          {question ? 'Edit Question' : 'Create New Question'}
+          {question ? "Edit MCQ Question" : "Create New MCQ Question"}
         </h2>
         <button
           onClick={onCancel}
@@ -118,13 +179,13 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
           <XMarkIcon className="h-5 w-5" />
         </button>
       </div>
-      
+
       {error && (
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
           {error}
         </div>
       )}
-      
+
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 gap-6">
           <div>
@@ -138,11 +199,11 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
               onChange={handleChange}
               className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
               required
-              placeholder="Enter question text"
+              placeholder="Enter your question here"
               disabled={isLoading}
             />
           </div>
-          
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Description
@@ -157,7 +218,7 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
               disabled={isLoading}
             />
           </div>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -171,55 +232,104 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
                 required
                 disabled={isLoading}
               >
-                {categories.map(category => (
+                {categories.map((category) => (
                   <option key={category} value={category}>
                     {category}
                   </option>
                 ))}
               </select>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Question Type *
+                Points *
               </label>
               <select
-                name="type"
-                value={formData.type}
+                name="points"
+                value={formData.points}
                 onChange={handleChange}
                 className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
                 required
                 disabled={isLoading}
               >
-                {questionTypes.map(type => (
-                  <option key={type.value} value={type.value}>
-                    {type.label}
+                {[1, 2, 3, 4, 5].map((point) => (
+                  <option key={point} value={point}>
+                    {point} point{point !== 1 ? "s" : ""}
                   </option>
                 ))}
               </select>
             </div>
           </div>
-          
-          {(formData.type === 'radio' || formData.type === 'checkbox' || formData.type === 'select') && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Options (comma separated) *
-              </label>
-              <input
-                type="text"
-                name="options"
-                value={formData.options}
-                onChange={handleChange}
-                className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
-                placeholder="Option 1, Option 2, Option 3"
-                disabled={isLoading}
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Separate options with commas. Example: "Yes, No, Maybe"
-              </p>
+
+          {/* Options Section */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              Options *
+            </label>
+
+            <div className="space-y-3">
+              {formData.options.map((option, index) => (
+                <div
+                  key={index}
+                  className="flex items-center space-x-3 p-3 border rounded-lg"
+                >
+                  <input
+                    type="radio"
+                    name="correctOption"
+                    checked={option.isCorrect}
+                    onChange={(e) =>
+                      handleOptionChange(
+                        index,
+                        "isCorrect",
+                        e.target.checked.toString()
+                      )
+                    }
+                    className="h-4 w-4 text-[#b98f76] focus:ring-[#b98f76]"
+                    disabled={isLoading}
+                  />
+
+                  <input
+                    type="text"
+                    value={option.text}
+                    onChange={(e) =>
+                      handleOptionChange(index, "text", e.target.value)
+                    }
+                    className="flex-1 p-2 border rounded focus:outline-none focus:ring-1 focus:ring-[#b98f76]"
+                    placeholder={`Option ${index + 1}`}
+                    disabled={isLoading}
+                    required
+                  />
+
+                  {formData.options.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => removeOption(index)}
+                      className="text-red-600 hover:text-red-800 p-1"
+                      disabled={isLoading}
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
-          )}
-          
+
+            <button
+              type="button"
+              onClick={addOption}
+              className="mt-3 flex items-center text-[#b98f76] hover:text-[#a57d68]"
+              disabled={isLoading || formData.options.length >= 6}
+            >
+              <PlusIcon className="h-4 w-4 mr-1" />
+              Add Option (Max: 6)
+            </button>
+
+            <p className="text-xs text-gray-500 mt-2">
+              Select the correct answer by clicking the radio button next to it.
+              At least 2 options are required, maximum 6 options allowed.
+            </p>
+          </div>
+
           <div className="flex items-center">
             <input
               type="checkbox"
@@ -230,12 +340,15 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
               className="h-4 w-4 text-[#b98f76] focus:ring-[#b98f76] border-gray-300 rounded"
               disabled={isLoading}
             />
-            <label htmlFor="isRequired" className="ml-2 block text-sm text-gray-900">
+            <label
+              htmlFor="isRequired"
+              className="ml-2 block text-sm text-gray-900"
+            >
               Required question
             </label>
           </div>
         </div>
-        
+
         <div className="flex justify-end space-x-3 pt-4 border-t">
           <button
             type="button"
@@ -250,12 +363,16 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
             className="px-4 py-2 bg-[#b98f76] text-white rounded-lg hover:bg-[#a57d68] disabled:opacity-50"
             disabled={isLoading}
           >
-            {isLoading ? 'Saving...' : (question ? 'Update Question' : 'Create Question')}
+            {isLoading
+              ? "Saving..."
+              : question
+              ? "Update Question"
+              : "Create Question"}
           </button>
         </div>
       </form>
     </div>
-  )
-}
+  );
+};
 
-export default QuestionForm
+export default QuestionForm;
