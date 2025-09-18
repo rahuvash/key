@@ -1,52 +1,75 @@
 // src/components/features/dashboard/StatsCard/StatsCard.jsx (updated)
 import { 
-  ArrowUpIcon, 
-  ArrowDownIcon,
   UsersIcon,
   DocumentTextIcon,
+  QuestionMarkCircleIcon,
   ClipboardDocumentListIcon,
-  ChartBarIcon
+  ChartBarIcon,
+  TicketIcon,
+  ArrowTrendingUpIcon
 } from '@heroicons/react/24/outline'
 
-const StatsCard = ({ title, value, change, changePositive, icon }) => {
-  const getIcon = () => {
-    switch(icon) {
-      case 'users':
-        return <UsersIcon className="h-6 w-6 text-blue-500" />
-      case 'documents':
-        return <DocumentTextIcon className="h-6 w-6 text-green-500" />
-      case 'programs':
-        return <ClipboardDocumentListIcon className="h-6 w-6 text-purple-500" />
-      case 'revenue':
-        return <ChartBarIcon className="h-6 w-6 text-[#b98f76]" />
+const StatsCard = ({ title, value, color, icon }) => {
+  const getIcon = (iconName, iconColor) => {
+    let IconComponent;
+    switch(iconName) {
+      case 'clients':
+        IconComponent = UsersIcon;
+        break;
+      case 'questions':
+        IconComponent = QuestionMarkCircleIcon;
+        break;
+      case 'forms':
+        IconComponent = DocumentTextIcon;
+        break;
+      case 'tickets':
+        IconComponent = TicketIcon;
+        break;
+      case 'progress':
+        IconComponent = ArrowTrendingUpIcon;
+        break;
       default:
-        return <ChartBarIcon className="h-6 w-6 text-gray-500" />
+        IconComponent = ChartBarIcon;
     }
+    
+    return <IconComponent className={`h-8 w-8 ${iconColor}`} />;
   }
+  
+  const cardClasses = {
+    purple: "bg-[#F3E8FF] border border-purple-200",
+    blue: "bg-[#E6F4FF] border border-blue-200",
+    green: "bg-[#EBF7E9] border border-green-200",
+    red: "bg-[#FDEBEB] border border-red-200",
+    yellow: "bg-[#FFFCE8] border border-yellow-200"
+  };
+
+  const iconClasses = {
+    purple: "text-purple-600",
+    blue: "text-blue-600",
+    green: "text-green-600",
+    red: "text-red-600",
+    yellow: "text-yellow-600"
+  };
 
   return (
-    <div className="bg-white rounded-lg shadow p-6">
+    <div className={`rounded-lg p-6 flex flex-col justify-between ${cardClasses[color]}`}>
       <div className="flex items-center justify-between mb-4">
-        <div>
-          <p className="text-gray-600 text-sm mb-2">{title}</p>
-          <h3 className="text-2xl font-bold text-gray-800">{value}</h3>
+        <div className="p-2 rounded-full">
+          {getIcon(icon, iconClasses[color])}
         </div>
-        <div className="p-2 bg-gray-100 rounded-lg">
-          {getIcon()}
+        <div className="flex items-center justify-end w-full">
+          <div className="w-12 h-12 relative">
+            <div className={`absolute top-0 right-0 h-full w-2 rounded-full bg-gradient-to-t from-gray-200 to-transparent opacity-50`}></div>
+            <div className={`absolute top-0 right-3 h-full w-1 rounded-full bg-gradient-to-t from-gray-200 to-transparent opacity-50`}></div>
+          </div>
         </div>
       </div>
-      {change && (
-        <div className={`flex items-center text-sm ${changePositive ? 'text-green-600' : 'text-red-600'}`}>
-          {changePositive ? (
-            <ArrowUpIcon className="h-4 w-4 mr-1" />
-          ) : (
-            <ArrowDownIcon className="h-4 w-4 mr-1" />
-          )}
-          <span>{change} This Year</span>
-        </div>
-      )}
+      <div>
+        <h3 className="text-4xl font-semibold text-gray-800">{value}</h3>
+        <p className="text-gray-500 text-sm mt-2">{title}</p>
+      </div>
     </div>
   )
 }
 
-export default StatsCard
+export default StatsCard;

@@ -11,7 +11,8 @@ import {
   CheckCircleIcon,
   XCircleIcon,
   MagnifyingGlassIcon,
-  XMarkIcon
+  XMarkIcon,
+  EllipsisVerticalIcon
 } from '@heroicons/react/24/outline'
 
 const ClientList = ({ onEditClient }) => {
@@ -29,6 +30,7 @@ const ClientList = ({ onEditClient }) => {
     total: 0,
     pages: 0
   })
+  const [actionMenuOpen, setActionMenuOpen] = useState(null)
 
   const categories = ['All', 'Employee', 'Partners', 'Customers']
   const statusOptions = ['All', 'Active', 'Inactive', 'Pending']
@@ -101,6 +103,7 @@ const ClientList = ({ onEditClient }) => {
         console.error('Error deleting client:', err)
       }
     }
+    setActionMenuOpen(null)
   }
 
   const handleToggleStatus = async (id, currentStatus) => {
@@ -114,6 +117,7 @@ const ClientList = ({ onEditClient }) => {
       setError('Failed to update client status')
       console.error('Error toggling client status:', err)
     }
+    setActionMenuOpen(null)
   }
 
   const handleViewDetails = async (clientId) => {
@@ -128,11 +132,16 @@ const ClientList = ({ onEditClient }) => {
     } finally {
       setIsLoading(false)
     }
+    setActionMenuOpen(null)
   }
 
   const closeDetailModal = () => {
     setShowDetailModal(false)
     setSelectedClient(null)
+  }
+
+  const toggleActionMenu = (clientId) => {
+    setActionMenuOpen(actionMenuOpen === clientId ? null : clientId)
   }
 
   const getStatusBadgeColor = (status) => {
@@ -241,12 +250,6 @@ const ClientList = ({ onEditClient }) => {
                     Status
                   </th>
                   <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Location
-                  </th>
-                  <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Joined
-                  </th>
-                  <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
@@ -293,52 +296,57 @@ const ClientList = ({ onEditClient }) => {
                         )}
                       </button>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {client.location || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(client.joiningDate).toLocaleDateString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={() => onEditClient(client)}
-                          className="text-[#b98f76] hover:text-[#a57d68] p-1"
-                          title="Edit"
-                        >
-                          <PencilIcon className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleViewDetails(client._id)}
-                          className="text-blue-600 hover:text-blue-900 p-1"
-                          title="View Details"
-                        >
-                          <EyeIcon className="h-4 w-4" />
-                        </button>
-                        {client.phone && (
-                          <a
-                            href={`tel:${client.phone}`}
-                            className="text-green-600 hover:text-green-900 p-1"
-                            title="Call"
-                          >
-                            <PhoneIcon className="h-4 w-4" />
-                          </a>
-                        )}
-                        <a
-                          href={`mailto:${client.email}`}
-                          className="text-indigo-600 hover:text-indigo-900 p-1"
-                          title="Email"
-                        >
-                          <EnvelopeIcon className="h-4 w-4" />
-                        </a>
-                        <button
-                          onClick={() => handleDeleteClient(client._id)}
-                          className="text-red-600 hover:text-red-900 p-1"
-                          title="Delete"
-                        >
-                          <TrashIcon className="h-4 w-4" />
-                        </button>
-                      </div>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 relative">
+                      <button
+                        onClick={() => toggleActionMenu(client._id)}
+                        className="p-1 hover:bg-gray-100 rounded"
+                      >
+                        <EllipsisVerticalIcon className="h-5 w-5" />
+                      </button>
+                      
+                      {actionMenuOpen === client._id && (
+                        <div className="fixed right-0 mt-1 w-48 bg-white rounded-md shadow-lg z-10 border">
+                          <div className="py-1">
+                            <button
+                              onClick={() => onEditClient(client)}
+                              className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left"
+                            >
+                              <PencilIcon className="h-4 w-4 mr-2" />
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleViewDetails(client._id)}
+                              className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left"
+                            >
+                              <EyeIcon className="h-4 w-4 mr-2" />
+                              View Details
+                            </button>
+                            {client.phone && (
+                              <a
+                                href={`tel:${client.phone}`}
+                                className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left"
+                              >
+                                <PhoneIcon className="h-4 w-4 mr-2" />
+                                Call
+                              </a>
+                            )}
+                            <a
+                              href={`mailto:${client.email}`}
+                              className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 w-full text-left"
+                            >
+                              <EnvelopeIcon className="h-4 w-4 mr-2" />
+                              Email
+                            </a>
+                            <button
+                              onClick={() => handleDeleteClient(client._id)}
+                              className="flex items-center px-4 py-2 text-sm text-red-600 hover:bg-gray-100 w-full text-left"
+                            >
+                              <TrashIcon className="h-4 w-4 mr-2" />
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}

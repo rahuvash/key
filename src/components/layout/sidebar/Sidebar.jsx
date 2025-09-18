@@ -27,13 +27,13 @@ const Sidebar = ({ currentPage, setCurrentPage }) => {
 
   return (
     <div className="w-64 bg-gray-900 text-white shadow-md">
-      <div className="p-4 border-b border-gray-800 flex items-center">
+      <div className="p-4 border-b border-gray-800 flex items-center justify-center">
         <img 
           src="https://keybridgeadv.com/wp-content/uploads/2025/04/key_logo_01.svg" 
           alt="KeyBridge Logo" 
-          className="h-8 mr-2"
+          className="h-14 mr-2"
         />
-        <h1 className="text-xl font-bold">KeyBridge</h1>
+        
       </div>
       <nav className="p-4">
         <ul>

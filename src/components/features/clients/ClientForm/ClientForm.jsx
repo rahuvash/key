@@ -7,12 +7,7 @@ const ClientForm = ({ client, onCancel, onSuccess }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    phone: '',
-    category: 'Customers',
-    location: '',
-    gender: 'Male',
-    status: 'Active',
-    joiningDate: new Date().toISOString().split('T')[0]
+    phone: ''
   })
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -22,12 +17,7 @@ const ClientForm = ({ client, onCancel, onSuccess }) => {
       setFormData({
         name: client.name || '',
         email: client.email || '',
-        phone: client.phone || '',
-        category: client.category || 'Customers',
-        location: client.location || '',
-        gender: client.gender || 'Male',
-        status: client.status || 'Active',
-        joiningDate: client.joiningDate ? new Date(client.joiningDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+        phone: client.phone || ''
       })
     }
   }, [client])
@@ -60,11 +50,9 @@ const ClientForm = ({ client, onCancel, onSuccess }) => {
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
-        category: formData.category,
-        location: formData.location.trim(),
-        gender: formData.gender,
-        status: formData.status,
-        joiningDate: formData.joiningDate
+        // Set default values for other required fields
+        category: 'Customers',
+        status: 'Active'
       }
 
       if (client) {
@@ -82,10 +70,6 @@ const ClientForm = ({ client, onCancel, onSuccess }) => {
       setIsLoading(false)
     }
   }
-
-  const categories = ['Employee', 'Partners', 'Customers']
-  const statusOptions = ['Active', 'Inactive', 'Pending']
-  const genders = ['Male', 'Female', 'Other']
 
   return (
     <div>
@@ -109,7 +93,7 @@ const ClientForm = ({ client, onCancel, onSuccess }) => {
       )}
       
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Full Name *
@@ -153,94 +137,6 @@ const ClientForm = ({ client, onCancel, onSuccess }) => {
               onChange={handleChange}
               className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
               placeholder="Enter client's phone number"
-              disabled={isLoading}
-            />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Category *
-            </label>
-            <select
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
-              required
-              disabled={isLoading}
-            >
-              {categories.map(category => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Location
-            </label>
-            <input
-              type="text"
-              name="location"
-              value={formData.location}
-              onChange={handleChange}
-              className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
-              placeholder="Enter client's location"
-              disabled={isLoading}
-            />
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Gender
-            </label>
-            <select
-              name="gender"
-              value={formData.gender}
-              onChange={handleChange}
-              className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
-              disabled={isLoading}
-            >
-              {genders.map(gender => (
-                <option key={gender} value={gender}>
-                  {gender}
-                </option>
-              ))}
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Status *
-            </label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
-              required
-              disabled={isLoading}
-            >
-              {statusOptions.map(status => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Joining Date
-            </label>
-            <input
-              type="date"
-              name="joiningDate"
-              value={formData.joiningDate}
-              onChange={handleChange}
-              className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
               disabled={isLoading}
             />
           </div>

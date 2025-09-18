@@ -105,6 +105,7 @@ const TestList = ({ onEditTest, onViewResults }) => {
     
     if (expiryDate < now) return 'Expired'
     if (test.isActive) return 'Active'
+    if (!test.isActive) return 'Inactive'
     return 'Upcoming'
   }
 

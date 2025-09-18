@@ -9,5 +9,7 @@ export const onlineTestsAPI = {
   deleteTest: (id) => axiosInstance.delete(`/online-tests/${id}`),
   getTestForClient: (id) => axiosInstance.get(`/online-tests/${id}/client`),
   submitTest: (id, answers) => axiosInstance.post(`/online-tests/${id}/submit`, answers),
-  getTestResults: (id) => axiosInstance.get(`/online-tests/${id}/results`)
+  getTestResults: (id) => axiosInstance.get(`/online-tests/${id}/results`),
+  sendTestReminder: (id) => axiosInstance.post(`/online-tests/${id}/send-reminder`),
+
 };

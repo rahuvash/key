@@ -200,11 +200,11 @@ const TestResults = ({ testId, onBack }) => {
                         <div className="text-sm text-gray-600">
                           Selected: {answer.selectedOptions?.join(', ') || 'No answer'}
                         </div>
-                        {!answer.isCorrect && (
+                        {/* {!answer.isCorrect && (
                           <div className="text-sm text-green-600">
                             Correct Answer: {answer.correctOptions?.join(', ') || 'Not available'}
                           </div>
-                        )}
+                        )} */}
                         <div className="text-sm">
                           Points: {answer.pointsEarned || 0} / {answer.maxPoints || 1}
                         </div>
