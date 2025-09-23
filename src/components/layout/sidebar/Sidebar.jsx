@@ -1,4 +1,4 @@
-// src/components/layout/Sidebar/Sidebar.jsx (updated)
+// src/components/layout/Sidebar/Sidebar.jsx
 import {
   ChartBarIcon,
   UsersIcon,
@@ -6,8 +6,8 @@ import {
   ClipboardDocumentListIcon,
   DocumentTextIcon,
   ClipboardDocumentCheckIcon,
-  ChartPieIcon,
-  Cog6ToothIcon
+  Cog6ToothIcon,
+  TagIcon
 } from '@heroicons/react/24/outline'
 
 const Sidebar = ({ currentPage, setCurrentPage }) => {
@@ -20,8 +20,8 @@ const Sidebar = ({ currentPage, setCurrentPage }) => {
     { id: 'online-tests', label: 'Online Tests', icon: <ClipboardDocumentCheckIcon className="w-5 h-5" /> },
     { id: 'programs', label: 'Programs', icon: <ClipboardDocumentListIcon className="w-5 h-5" /> },
     { type: 'separator', label: 'Content' },
+    { id: 'categories', label: 'Categories', icon: <TagIcon className="w-5 h-5" /> },
     { id: 'forms', label: 'Forms', icon: <DocumentTextIcon className="w-5 h-5" /> },
-    // { id: 'reports', label: 'Reports', icon: <ChartPieIcon className="w-5 h-5" /> },
     { id: 'settings', label: 'Settings', icon: <Cog6ToothIcon className="w-5 h-5" /> },
   ]
 
@@ -33,7 +33,6 @@ const Sidebar = ({ currentPage, setCurrentPage }) => {
           alt="KeyBridge Logo" 
           className="h-14 mr-2"
         />
-        
       </div>
       <nav className="p-4">
         <ul>

@@ -2,12 +2,15 @@
 import { useState, useEffect } from "react";
 import { XMarkIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { questionsAPI } from "../../../../services/api/questions";
+import { categoriesAPI } from "../../../../services/api/categories";
+import { programsAPI } from "../../../../services/api/programs";
 
 const QuestionForm = ({ question, onCancel, onSuccess }) => {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
-    category: "General",
+    category: "",
+    program: "",
     type: "mcq",
     options: [
       { text: "", isCorrect: false },
@@ -16,15 +19,23 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
     isRequired: false,
     points: 1,
   });
+  const [categories, setCategories] = useState([]);
+  const [programs, setPrograms] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingData, setIsLoadingData] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchFormData();
+  }, []);
 
   useEffect(() => {
     if (question) {
       setFormData({
         title: question.title || "",
         description: question.description || "",
-        category: question.category || "General",
+        category: question.category || "",
+        program: question.program || "",
         type: question.type || "mcq",
         options:
           question.options && question.options.length > 0
@@ -40,6 +51,24 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
       });
     }
   }, [question]);
+
+  const fetchFormData = async () => {
+    try {
+      setIsLoadingData(true);
+      const [categoriesResponse, programsResponse] = await Promise.all([
+        categoriesAPI.getCategories(),
+        programsAPI.getPrograms({ limit: 100, status: 'active' })
+      ]);
+      
+      setCategories(categoriesResponse.data.data);
+      setPrograms(programsResponse.data.data);
+    } catch (err) {
+      setError('Failed to load form data');
+      console.error('Error fetching form data:', err);
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -101,6 +130,10 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
         throw new Error("Question title is required");
       }
 
+      if (!formData.category) {
+        throw new Error("Category selection is required");
+      }
+
       // Validate options
       if (formData.options.length < 2) {
         throw new Error("At least 2 options are required");
@@ -131,6 +164,7 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
         title: formData.title.trim(),
         description: formData.description.trim(),
         category: formData.category,
+        program: formData.program || undefined,
         type: formData.type,
         options: formData.options,
         isRequired: formData.isRequired,
@@ -155,15 +189,13 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
     }
   };
 
-  const categories = [
-    "General",
-    "Healthcare",
-    "Education",
-    "Work",
-    "Technical",
-    "Safety",
-    "Compliance",
-  ];
+  if (isLoadingData) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#b98f76]"></div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -232,9 +264,30 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
                 required
                 disabled={isLoading}
               >
+                <option value="">Select a category</option>
                 {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
+                  <option key={category._id} value={category.title}>
+                    {category.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Program (Optional)
+              </label>
+              <select
+                name="program"
+                value={formData.program}
+                onChange={handleChange}
+                className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
+                disabled={isLoading}
+              >
+                <option value="">Select a program (optional)</option>
+                {programs.map((program) => (
+                  <option key={program._id} value={program.title}>
+                    {program.title}
                   </option>
                 ))}
               </select>

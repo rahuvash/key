@@ -4,6 +4,9 @@ import { XMarkIcon } from '@heroicons/react/24/outline'
 import { onlineTestsAPI } from '../../../../services/api/onlineTests'
 import { clientsAPI } from '../../../../services/api/clients'
 import { questionsAPI } from '../../../../services/api/questions'
+import { categoriesAPI } from '../../../../services/api/categories'
+import { programsAPI } from '../../../../services/api/programs'
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 
 const TestForm = ({ test, onCancel, onSuccess }) => {
   const [formData, setFormData] = useState({
@@ -19,14 +22,17 @@ const TestForm = ({ test, onCancel, onSuccess }) => {
   const [clients, setClients] = useState([])
   const [availableQuestions, setAvailableQuestions] = useState([])
   const [filteredQuestions, setFilteredQuestions] = useState([])
+  const [categories, setCategories] = useState([])
+  const [programs, setPrograms] = useState([])
   const [selectedCategory, setSelectedCategory] = useState('All')
+  const [selectedProgram, setSelectedProgram] = useState('All')
   const [searchTerm, setSearchTerm] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [isLoadingData, setIsLoadingData] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetchClients()
-    fetchQuestions()
+    fetchFormData()
   }, [])
 
   useEffect(() => {
@@ -46,25 +52,27 @@ const TestForm = ({ test, onCancel, onSuccess }) => {
 
   useEffect(() => {
     filterQuestions()
-  }, [availableQuestions, selectedCategory, searchTerm])
+  }, [availableQuestions, selectedCategory, selectedProgram, searchTerm])
 
-  const fetchClients = async () => {
+  const fetchFormData = async () => {
     try {
-      const response = await clientsAPI.getClients({ limit: 100, status: 'Active' })
-      setClients(response.data.data)
+      setIsLoadingData(true)
+      const [clientsResponse, questionsResponse, categoriesResponse, programsResponse] = await Promise.all([
+        clientsAPI.getClients({ limit: 100, status: 'Active' }),
+        questionsAPI.getQuestions({ limit: 100, isActive: true }),
+        categoriesAPI.getCategories(),
+        programsAPI.getPrograms({ limit: 100, status: 'active' })
+      ])
+      
+      setClients(clientsResponse.data.data)
+      setAvailableQuestions(questionsResponse.data.data)
+      setCategories(categoriesResponse.data.data)
+      setPrograms(programsResponse.data.data)
     } catch (err) {
-      setError('Failed to fetch clients')
-      console.error('Error fetching clients:', err)
-    }
-  }
-
-  const fetchQuestions = async () => {
-    try {
-      const response = await questionsAPI.getQuestions({ limit: 100, isActive: true })
-      setAvailableQuestions(response.data.data)
-    } catch (err) {
-      setError('Failed to fetch questions')
-      console.error('Error fetching questions:', err)
+      setError('Failed to fetch form data')
+      console.error('Error fetching form data:', err)
+    } finally {
+      setIsLoadingData(false)
     }
   }
 
@@ -73,6 +81,10 @@ const TestForm = ({ test, onCancel, onSuccess }) => {
     
     if (selectedCategory !== 'All') {
       filtered = filtered.filter(q => q.category === selectedCategory)
+    }
+    
+    if (selectedProgram !== 'All') {
+      filtered = filtered.filter(q => q.program === selectedProgram)
     }
     
     if (searchTerm) {
@@ -169,7 +181,17 @@ const TestForm = ({ test, onCancel, onSuccess }) => {
     }
   }
 
-  const categories = ['All', 'General', 'Healthcare', 'Education', 'Work', 'Technical', 'Safety', 'Compliance']
+  // Extract unique categories and programs from available questions
+  const availableCategories = ['All', ...new Set(availableQuestions.map(q => q.category).filter(Boolean))]
+  const availablePrograms = ['All', ...new Set(availableQuestions.map(q => q.program).filter(Boolean))]
+
+  if (isLoadingData) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#b98f76]"></div>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -311,7 +333,9 @@ const TestForm = ({ test, onCancel, onSuccess }) => {
         
         {/* Selected Questions */}
         <div>
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">Selected Questions ({formData.questions.length})</h3>
+          <h3 className="text-lg font-semibold text-gray-800 mb-4">
+            Selected Questions ({formData.questions.length})
+          </h3>
           
           {formData.questions.length === 0 ? (
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 text-yellow-800">
@@ -325,17 +349,21 @@ const TestForm = ({ test, onCancel, onSuccess }) => {
                   <div key={item.question} className="bg-white p-3 rounded-lg mb-2 flex justify-between items-center">
                     <div className="flex-1">
                       <div className="font-medium">{question.title}</div>
-                      <div className="text-sm text-gray-500">{question.category} • {question.type}</div>
+                      <div className="text-sm text-gray-500">
+                        {question.category} 
+                        {question.program && ` • ${question.program}`} 
+                        • {question.points || 1} point{question.points !== 1 ? 's' : ''}
+                      </div>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <input
+                      {/* <input
                         type="number"
                         min="1"
                         value={item.points}
                         onChange={(e) => handleUpdatePoints(item.question, e.target.value)}
                         className="w-16 p-1 border rounded text-center"
                         placeholder="Points"
-                      />
+                      /> */}
                       <button
                         type="button"
                         onClick={() => handleRemoveQuestion(item.question)}
@@ -356,56 +384,109 @@ const TestForm = ({ test, onCancel, onSuccess }) => {
         <div>
           <h3 className="text-lg font-semibold text-gray-800 mb-4">Available Questions</h3>
           
-          <div className="flex flex-col sm:flex-row gap-4 mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
             {/* Category Filter */}
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
-            >
-              {categories.map(category => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
+              >
+                {availableCategories.map(category => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </div>
+            
+            {/* Program Filter */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Program</label>
+              <select
+                value={selectedProgram}
+                onChange={(e) => setSelectedProgram(e.target.value)}
+                className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
+              >
+                {availablePrograms.map(program => (
+                  <option key={program} value={program}>
+                    {program}
+                  </option>
+                ))}
+              </select>
+            </div>
             
             {/* Search Input */}
-            <input
-              type="text"
-              placeholder="Search questions..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76] flex-1"
-            />
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Search Questions</label>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search by title or description..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
+                />
+                <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
+              </div>
+            </div>
           </div>
           
-          <div className="bg-gray-50 rounded-lg p-4 max-h-64 overflow-y-auto">
+          <div className="bg-gray-50 rounded-lg p-4 max-h-96 overflow-y-auto">
             {filteredQuestions.length === 0 ? (
-              <div className="text-center py-4 text-gray-500">
-                No questions found. {availableQuestions.length === 0 ? 'Create some questions first.' : 'Try a different search or category.'}
+              <div className="text-center py-8 text-gray-500">
+                <div className="mb-2">No questions found.</div>
+                <div className="text-sm">
+                  {availableQuestions.length === 0 
+                    ? 'Create some questions first.' 
+                    : 'Try a different search or filter.'
+                  }
+                </div>
               </div>
             ) : (
-              filteredQuestions.map(question => (
-                <div key={question._id} className="bg-white p-3 rounded-lg mb-2 flex justify-between items-center">
-                  <div className="flex-1">
-                    <div className="font-medium">{question.title}</div>
-                    <div className="text-sm text-gray-500">
-                      {question.category} • {question.type} • {question.points || 1} point{question.points !== 1 ? 's' : ''}
+              <div className="space-y-2">
+                {filteredQuestions.map(question => (
+                  <div key={question._id} className="bg-white p-4 rounded-lg border hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="font-medium text-gray-900 mb-1">{question.title}</div>
+                        {question.description && (
+                          <div className="text-sm text-gray-600 mb-2">{question.description}</div>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            {question.category}
+                          </span>
+                          {question.program && (
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                              {question.program}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            {question.points || 1} point{question.points !== 1 ? 's' : ''}
+                          </span>
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                            {question.options?.length || 0} options
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleAddQuestion(question)}
+                        className="ml-4 bg-[#b98f76] text-white px-3 py-2 rounded-lg hover:bg-[#a57d68] disabled:opacity-50 transition-colors"
+                        disabled={isLoading || formData.questions.find(q => q.question === question._id)}
+                      >
+                        {formData.questions.find(q => q.question === question._id) ? 'Added' : 'Add'}
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleAddQuestion(question)}
-                    className="bg-[#b98f76] text-white px-3 py-1 rounded-lg hover:bg-[#a57d68] disabled:opacity-50"
-                    disabled={isLoading || formData.questions.find(q => q.question === question._id)}
-                  >
-                    Add
-                  </button>
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </div>
+
+
         </div>
         
         <div className="flex justify-end space-x-3 pt-4 border-t">
@@ -420,7 +501,7 @@ const TestForm = ({ test, onCancel, onSuccess }) => {
           <button
             type="submit"
             className="px-4 py-2 bg-[#b98f76] text-white rounded-lg hover:bg-[#a57d68] disabled:opacity-50"
-            disabled={isLoading}
+            disabled={isLoading || formData.questions.length === 0}
           >
             {isLoading ? 'Saving...' : (test ? 'Update Test' : 'Create Test')}
           </button>

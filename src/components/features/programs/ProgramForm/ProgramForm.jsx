@@ -2,14 +2,11 @@
 import { useState, useEffect } from 'react'
 import { XMarkIcon } from '@heroicons/react/24/outline'
 import { programsAPI } from '../../../../services/api/programs'
-import { countryOptions } from '../../../../utils/countryFlags'
 
 const ProgramForm = ({ program, onCancel, onSuccess }) => {
   const [formData, setFormData] = useState({
     title: '',
-    description: '',
-    country: 'US',
-    status: 'draft'
+    description: ''
   })
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -18,9 +15,7 @@ const ProgramForm = ({ program, onCancel, onSuccess }) => {
     if (program) {
       setFormData({
         title: program.title || '',
-        description: program.description || '',
-        country: program.country || 'US',
-        status: program.status || 'draft'
+        description: program.description || ''
       })
     }
   }, [program])
@@ -44,15 +39,9 @@ const ProgramForm = ({ program, onCancel, onSuccess }) => {
         throw new Error('Program title is required')
       }
 
-      if (!formData.country.trim()) {
-        throw new Error('Country is required')
-      }
-
       if (program) {
-        // Update existing program
         await programsAPI.updateProgram(program._id, formData)
       } else {
-        // Create new program
         await programsAPI.createProgram(formData)
       }
 
@@ -63,12 +52,6 @@ const ProgramForm = ({ program, onCancel, onSuccess }) => {
       setIsLoading(false)
     }
   }
-
-  const statusOptions = [
-    { value: 'draft', label: 'Draft' },
-    { value: 'active', label: 'Active' },
-    { value: 'inactive', label: 'Inactive' }
-  ]
 
   return (
     <div>
@@ -122,48 +105,6 @@ const ProgramForm = ({ program, onCancel, onSuccess }) => {
               placeholder="Enter program description"
               disabled={isLoading}
             />
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Country *
-              </label>
-              <select
-                name="country"
-                value={formData.country}
-                onChange={handleChange}
-                className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
-                required
-                disabled={isLoading}
-              >
-                {countryOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Status *
-              </label>
-              <select
-                name="status"
-                value={formData.status}
-                onChange={handleChange}
-                className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
-                required
-                disabled={isLoading}
-              >
-                {statusOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
         </div>
         

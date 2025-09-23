@@ -1,32 +1,20 @@
-// src/components/features/questions/QuestionsManager (updated)
+// src/components/features/questions/QuestionsManager.jsx
 import { useState } from 'react'
 import QuestionList from './QuestionList/QuestionList'
 import QuestionForm from './QuestionForm/QuestionForm'
-import QuestionAnswers from './QuestionAnswers/QuestionAnswers'
 import { PlusIcon } from '@heroicons/react/24/outline'
 
 const QuestionsManager = () => {
   const [activeTab, setActiveTab] = useState('list')
   const [editingQuestion, setEditingQuestion] = useState(null)
-  const [viewingQuestionId, setViewingQuestionId] = useState(null)
 
   const handleEditQuestion = (question) => {
     setEditingQuestion(question)
     setActiveTab('form')
   }
 
-  const handleViewAnswers = (questionId) => {
-    setViewingQuestionId(questionId)
-    setActiveTab('answers')
-  }
-
-  const handleCancelEdit = () => {
+  const handleCancel = () => {
     setEditingQuestion(null)
-    setActiveTab('list')
-  }
-
-  const handleBackFromAnswers = () => {
-    setViewingQuestionId(null)
     setActiveTab('list')
   }
 
@@ -35,44 +23,42 @@ const QuestionsManager = () => {
     setActiveTab('list')
   }
 
+  const handleAddQuestion = () => {
+    setEditingQuestion(null)
+    setActiveTab('form')
+  }
+
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Question Management</h1>
+        <h1 className="text-2xl font-bold text-gray-800">Questions Management</h1>
         {activeTab === 'list' && (
           <button 
-            onClick={() => setActiveTab('form')}
-            className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-hover flex items-center"
+            onClick={handleAddQuestion}
+            className="bg-[#b98f76] text-white px-4 py-2 rounded-lg hover:bg-[#a57d68] flex items-center transition-colors"
           >
             <PlusIcon className="h-5 w-5 mr-1" />
-            Add New Question
+            Add Question
           </button>
         )}
       </div>
-
+      
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <div className="border-b">
           <nav className="flex">
             <button
               onClick={() => setActiveTab('list')}
-              className={`px-6 py-3 text-sm font-medium ${activeTab === 'list' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+              className={`px-6 py-3 text-sm font-medium ${activeTab === 'list' ? 'border-b-2 border-[#b98f76] text-[#b98f76]' : 'text-gray-500 hover:text-gray-700'}`}
             >
               Question List
             </button>
             {activeTab === 'form' && (
               <button
-                className={`px-6 py-3 text-sm font-medium ${activeTab === 'form' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
+                className={`px-6 py-3 text-sm font-medium ${activeTab === 'form' ? 'border-b-2 border-[#b98f76] text-[#b98f76]' : 'text-gray-500 hover:text-gray-700'}`}
               >
-                {editingQuestion ? 'Edit Question' : 'Create Question'}
+                {editingQuestion ? 'Edit Question' : 'Add Question'}
               </button>
             )}
-            {/* {activeTab === 'answers' && (
-              <button
-                className={`px-6 py-3 text-sm font-medium ${activeTab === 'answers' ? 'border-b-2 border-blue-500 text-blue-600' : 'text-gray-500 hover:text-gray-700'}`}
-              >
-                View Answers
-              </button>
-            )} */}
           </nav>
         </div>
 
@@ -80,20 +66,14 @@ const QuestionsManager = () => {
           {activeTab === 'list' && (
             <QuestionList 
               onEditQuestion={handleEditQuestion}
-              onViewAnswers={handleViewAnswers}
+              onAddQuestion={handleAddQuestion}
             />
           )}
           {activeTab === 'form' && (
             <QuestionForm 
               question={editingQuestion} 
-              onCancel={handleCancelEdit}
+              onCancel={handleCancel}
               onSuccess={handleSuccess}
-            />
-          )}
-          {activeTab === 'answers' && (
-            <QuestionAnswers 
-              questionId={viewingQuestionId}
-              onBack={handleBackFromAnswers}
             />
           )}
         </div>
