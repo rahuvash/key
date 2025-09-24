@@ -243,9 +243,9 @@ const ClientList = ({ onEditClient }) => {
                   <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Phone
                   </th>
-                  <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  {/* <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Category
-                  </th>
+                  </th> */}
                   <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Status
                   </th>
@@ -266,11 +266,11 @@ const ClientList = ({ onEditClient }) => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {client.phone || '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {/* <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getCategoryBadgeColor(client.category)}`}>
                         {client.category}
                       </span>
-                    </td>
+                    </td> */}
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <button
                         onClick={() => handleToggleStatus(client._id, client.status)}
@@ -305,7 +305,7 @@ const ClientList = ({ onEditClient }) => {
                       </button>
                       
                       {actionMenuOpen === client._id && (
-                        <div className="fixed right-0 mt-1 w-48 bg-white rounded-md shadow-lg z-10 border">
+                        <div className="fixed right-0 -mt-14 w-48 bg-white rounded-md shadow-lg z-10 border">
                           <div className="py-1">
                             <button
                               onClick={() => onEditClient(client)}
@@ -356,7 +356,7 @@ const ClientList = ({ onEditClient }) => {
 
           {/* Client Detail Modal */}
           {showDetailModal && selectedClient && (
-            <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+            <div className="absolute inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
               <div className="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-2/3 xl:w-1/2 shadow-lg rounded-md bg-white">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold text-gray-800">Client Details</h3>

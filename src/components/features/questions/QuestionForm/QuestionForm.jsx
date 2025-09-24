@@ -1,6 +1,6 @@
 // src/components/features/questions/QuestionForm/QuestionForm.jsx
 import { useState, useEffect } from "react";
-import { XMarkIcon, PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon, PlusIcon, TrashIcon, PhotoIcon, VideoCameraIcon } from "@heroicons/react/24/outline";
 import { questionsAPI } from "../../../../services/api/questions";
 import { categoriesAPI } from "../../../../services/api/categories";
 import { programsAPI } from "../../../../services/api/programs";
@@ -15,7 +15,12 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
     options: [
       { text: "", isCorrect: false },
       { text: "", isCorrect: false },
+      { text: "", isCorrect: false },
+      { text: "", isCorrect: false },
     ],
+    imageFile: null,
+    videoFile: null,
+    videoDuration: "",
     isRequired: false,
     points: 1,
   });
@@ -24,6 +29,8 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [error, setError] = useState("");
+  const [imagePreview, setImagePreview] = useState("");
+  const [videoPreview, setVideoPreview] = useState("");
 
   useEffect(() => {
     fetchFormData();
@@ -37,18 +44,25 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
         category: question.category || "",
         program: question.program || "",
         type: question.type || "mcq",
-        options:
-          question.options && question.options.length > 0
-            ? question.options.map((opt) =>
-                typeof opt === "string" ? { text: opt, isCorrect: false } : opt
-              )
-            : [
-                { text: "", isCorrect: false },
-                { text: "", isCorrect: false },
-              ],
+        options: question.options && question.options.length > 0
+          ? question.options.map((opt) =>
+              typeof opt === "string" ? { text: opt, isCorrect: false } : opt
+            )
+          : [
+              { text: "", isCorrect: false },
+              { text: "", isCorrect: false },
+              { text: "", isCorrect: false },
+              { text: "", isCorrect: false },
+            ],
+        imageFile: null,
+        videoFile: null,
+        videoDuration: question.videoDuration || "",
         isRequired: question.isRequired || false,
         points: question.points || 1,
       });
+      
+      if (question.imageUrl) setImagePreview(question.imageUrl);
+      if (question.videoUrl) setVideoPreview(question.videoUrl);
     }
   }, [question]);
 
@@ -84,7 +98,7 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
       const newOptions = [...prev.options];
 
       if (field === "isCorrect") {
-        // If setting to correct, set all others to false (single correct answer)
+        // For all question types, only one correct answer
         newOptions.forEach((opt, i) => {
           newOptions[i] = {
             ...opt,
@@ -92,7 +106,6 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
           };
         });
       } else {
-        // For text changes
         newOptions[index] = {
           ...newOptions[index],
           [field]: value,
@@ -104,10 +117,12 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
   };
 
   const addOption = () => {
-    setFormData((prev) => ({
-      ...prev,
-      options: [...prev.options, { text: "", isCorrect: false }],
-    }));
+    if (formData.options.length < 6) {
+      setFormData((prev) => ({
+        ...prev,
+        options: [...prev.options, { text: "", isCorrect: false }],
+      }));
+    }
   };
 
   const removeOption = (index) => {
@@ -117,6 +132,50 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
         options: prev.options.filter((_, i) => i !== index),
       }));
     }
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        setError("Image size must be less than 10MB");
+        return;
+      }
+      setFormData(prev => ({ ...prev, imageFile: file }));
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleVideoChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 50 * 1024 * 1024) {
+        setError("Video size must be less than 50MB");
+        return;
+      }
+      setFormData(prev => ({ ...prev, videoFile: file }));
+      setVideoPreview(URL.createObjectURL(file));
+      
+      // Create video element to get duration
+      const video = document.createElement('video');
+      video.src = URL.createObjectURL(file);
+      video.onloadedmetadata = () => {
+        setFormData(prev => ({ 
+          ...prev, 
+          videoDuration: Math.round(video.duration) 
+        }));
+      };
+    }
+  };
+
+  const removeImage = () => {
+    setFormData(prev => ({ ...prev, imageFile: null }));
+    setImagePreview("");
+  };
+
+  const removeVideo = () => {
+    setFormData(prev => ({ ...prev, videoFile: null, videoDuration: "" }));
+    setVideoPreview("");
   };
 
   const handleSubmit = async (e) => {
@@ -134,24 +193,21 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
         throw new Error("Category selection is required");
       }
 
-      // Validate options
+      // Validate options for ALL question types
       if (formData.options.length < 2) {
         throw new Error("At least 2 options are required");
       }
 
-      // Validate option texts
       const emptyOptions = formData.options.filter((opt) => !opt.text.trim());
       if (emptyOptions.length > 0) {
         throw new Error("All options must have text");
       }
 
-      // Validate at least one correct option
       const hasCorrectOption = formData.options.some((opt) => opt.isCorrect);
       if (!hasCorrectOption) {
         throw new Error("At least one option must be marked as correct");
       }
 
-      // Validate unique options
       const optionTexts = formData.options.map((opt) =>
         opt.text.toLowerCase().trim()
       );
@@ -160,22 +216,47 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
         throw new Error("Options must be unique");
       }
 
-      const questionData = {
-        title: formData.title.trim(),
-        description: formData.description.trim(),
-        category: formData.category,
-        program: formData.program || undefined,
-        type: formData.type,
-        options: formData.options,
-        isRequired: formData.isRequired,
-        points: parseInt(formData.points) || 1,
-      };
+      // Type-specific validations
+      if (formData.type === "image-test") {
+        if (!formData.imageFile && !imagePreview) {
+          throw new Error("Image is required for image test questions");
+        }
+      } else if (formData.type === "video-test") {
+        if (!formData.videoFile && !videoPreview) {
+          throw new Error("Video is required for video test questions");
+        }
+        if (!formData.videoDuration || formData.videoDuration <= 0) {
+          throw new Error("Valid video duration is required");
+        }
+      }
+
+      const questionData = new FormData();
+      questionData.append('title', formData.title.trim());
+      questionData.append('description', formData.description.trim());
+      questionData.append('category', formData.category);
+      questionData.append('program', formData.program || '');
+      questionData.append('type', formData.type);
+      questionData.append('isRequired', formData.isRequired.toString());
+      questionData.append('points', formData.points.toString());
+      
+      // Append options for ALL question types
+      questionData.append('options', JSON.stringify(formData.options));
+      
+      if (formData.type === 'video-test') {
+        questionData.append('videoDuration', formData.videoDuration.toString());
+      }
+      
+      if (formData.imageFile) {
+        questionData.append('image', formData.imageFile);
+      }
+      
+      if (formData.videoFile) {
+        questionData.append('video', formData.videoFile);
+      }
 
       if (question) {
-        // Update existing question
         await questionsAPI.updateQuestion(question._id, questionData);
       } else {
-        // Create new question
         await questionsAPI.createQuestion(questionData);
       }
 
@@ -201,7 +282,7 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-semibold text-gray-800">
-          {question ? "Edit MCQ Question" : "Create New MCQ Question"}
+          {question ? `Edit ${formData.type.toUpperCase()} Question` : `Create New ${formData.type.toUpperCase()} Question`}
         </h2>
         <button
           onClick={onCancel}
@@ -218,8 +299,27 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6" encType="multipart/form-data">
         <div className="grid grid-cols-1 gap-6">
+          {/* Question Type */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Question Type *
+            </label>
+            <select
+              name="type"
+              value={formData.type}
+              onChange={handleChange}
+              className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
+              required
+              disabled={isLoading}
+            >
+              <option value="mcq">Multiple Choice (MCQ)</option>
+              <option value="image-test">Image Test with MCQ</option>
+              <option value="video-test">Video Test with MCQ</option>
+            </select>
+          </div>
+
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Question Title *
@@ -312,13 +412,134 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
                 ))}
               </select>
             </div>
+
+            {formData.type === 'video-test' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Video Duration (seconds) *
+                </label>
+                <input
+                  type="number"
+                  name="videoDuration"
+                  value={formData.videoDuration}
+                  onChange={handleChange}
+                  min="1"
+                  className="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#b98f76]"
+                  required
+                  disabled={isLoading}
+                />
+              </div>
+            )}
           </div>
 
-          {/* Options Section */}
+          {/* Image Upload Section */}
+          {(formData.type === 'image-test') && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                {formData.type === 'image-test' ? 'Image Upload *' : 'Image Upload (Optional)'}
+              </label>
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                {imagePreview ? (
+                  <div className="relative inline-block">
+                    <img 
+                      src={imagePreview} 
+                      alt="Question preview" 
+                      className="max-h-64 mx-auto rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      onClick={removeImage}
+                      className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1 hover:bg-red-700"
+                    >
+                      <XMarkIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <PhotoIcon className="mx-auto h-12 w-12 text-gray-400" />
+                    <div className="mt-4 flex text-sm text-gray-600">
+                      <label className="relative cursor-pointer bg-white rounded-md font-medium text-[#b98f76] hover:text-[#a57d68]">
+                        <span>Upload an image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageChange}
+                          className="sr-only"
+                          disabled={isLoading}
+                        />
+                      </label>
+                      <p className="pl-1">or drag and drop</p>
+                    </div>
+                    <p className="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Video Upload Section */}
+          {formData.type === 'video-test' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                Video Upload *
+              </label>
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                {videoPreview ? (
+                  <div className="relative inline-block">
+                    <video 
+                      src={videoPreview} 
+                      controls
+                      className="max-h-64 mx-auto rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      onClick={removeVideo}
+                      className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1 hover:bg-red-700"
+                    >
+                      <XMarkIcon className="h-4 w-4" />
+                    </button>
+                    {formData.videoDuration && (
+                      <p className="text-sm text-gray-600 mt-2">
+                        Duration: {formData.videoDuration} seconds
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <VideoCameraIcon className="mx-auto h-12 w-12 text-gray-400" />
+                    <div className="mt-4 flex text-sm text-gray-600">
+                      <label className="relative cursor-pointer bg-white rounded-md font-medium text-[#b98f76] hover:text-[#a57d68]">
+                        <span>Upload a video</span>
+                        <input
+                          type="file"
+                          accept="video/*"
+                          onChange={handleVideoChange}
+                          className="sr-only"
+                          disabled={isLoading}
+                        />
+                      </label>
+                      <p className="pl-1">or drag and drop</p>
+                    </div>
+                    <p className="text-xs text-gray-500">MP4, MOV up to 50MB</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Options Section - For ALL question types */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">
-              Options *
+              Answer Options *
             </label>
+            <p className="text-sm text-gray-600 mb-4">
+              {formData.type === 'mcq' 
+                ? 'Create multiple choice options for this question' 
+                : formData.type === 'image-test'
+                ? 'Create multiple choice options based on the image'
+                : 'Create multiple choice options based on the video'
+              }
+            </p>
 
             <div className="space-y-3">
               {formData.options.map((option, index) => (
@@ -367,15 +588,17 @@ const QuestionForm = ({ question, onCancel, onSuccess }) => {
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={addOption}
-              className="mt-3 flex items-center text-[#b98f76] hover:text-[#a57d68]"
-              disabled={isLoading || formData.options.length >= 6}
-            >
-              <PlusIcon className="h-4 w-4 mr-1" />
-              Add Option (Max: 6)
-            </button>
+            {formData.options.length < 6 && (
+              <button
+                type="button"
+                onClick={addOption}
+                className="mt-3 flex items-center text-[#b98f76] hover:text-[#a57d68]"
+                disabled={isLoading}
+              >
+                <PlusIcon className="h-4 w-4 mr-1" />
+                Add Option (Max: 6)
+              </button>
+            )}
 
             <p className="text-xs text-gray-500 mt-2">
               Select the correct answer by clicking the radio button next to it.

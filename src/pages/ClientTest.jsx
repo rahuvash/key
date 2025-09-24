@@ -69,7 +69,7 @@ const ClientTest = () => {
   const handleAnswerChange = (questionIndex, option) => {
     setAnswers(prev => {
       const newAnswers = { ...prev }
-      // For MCQ (single choice), replace the array with the selected option
+      // For all question types (single choice), replace the array with the selected option
       newAnswers[questionIndex] = [option]
       return newAnswers
     })
@@ -215,8 +215,8 @@ const ClientTest = () => {
                     <span className="text-sm font-bold">3</span>
                   </div>
                   <div>
-                    <h3 className="font-semibold text-gray-800">Question Type</h3>
-                    <p className="text-gray-600">Multiple Choice Questions (MCQ)</p>
+                    <h3 className="font-semibold text-gray-800">Question Types</h3>
+                    <p className="text-gray-600">Multiple Choice Questions (MCQ), Image Tests, Video Tests</p>
                   </div>
                 </div>
                 
@@ -333,7 +333,38 @@ const ClientTest = () => {
             <p className="text-gray-600 mb-6">{currentQ.description}</p>
           )}
           
+          {/* Render media based on question type */}
+          {currentQ.type === 'image-test' && currentQ.imageUrl && (
+            <div className="bg-gray-100 p-4 rounded-lg mb-6">
+              <img 
+                src={currentQ.imageUrl} 
+                alt="Question image" 
+                className="max-w-full h-auto mx-auto rounded-lg max-h-96"
+              />
+            </div>
+          )}
+          
+          {currentQ.type === 'video-test' && currentQ.videoUrl && (
+            <div className="bg-gray-100 p-4 rounded-lg mb-6">
+              <video 
+                src={currentQ.videoUrl} 
+                controls
+                className="max-w-full h-auto mx-auto rounded-lg max-h-96"
+              />
+              {currentQ.videoDuration && (
+                <p className="text-sm text-gray-600 text-center mt-2">
+                  Video duration: {Math.floor(currentQ.videoDuration / 60)}:
+                  {(currentQ.videoDuration % 60).toString().padStart(2, '0')}
+                </p>
+              )}
+            </div>
+          )}
+          
+          {/* Render MCQ options for ALL question types */}
           <div className="space-y-3">
+            <p className="text-sm font-medium text-gray-700 mb-3">
+              Choose the correct answer:
+            </p>
             {currentQ.options && currentQ.options.map((option, index) => (
               <label key={index} className="flex items-center p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
                 <input
@@ -378,7 +409,7 @@ const ClientTest = () => {
           )}
         </div>
 
-        {/* Question navigation dots - Only render if questions exist */}
+        {/* Question navigation dots */}
         {test.questions && test.questions.length > 0 && (
           <div className="flex justify-center mt-6 space-x-2">
             {test.questions.map((_, index) => (
@@ -398,12 +429,12 @@ const ClientTest = () => {
           </div>
         )}
 
-        {/* Quick navigation panel - Only render if questions exist */}
+        {/* Quick navigation panel */}
         {test.questions && test.questions.length > 0 && (
           <div className="bg-white rounded-lg shadow-md p-4 mt-6">
             <h3 className="text-lg font-semibold text-gray-800 mb-3">Question Navigation</h3>
             <div className="grid grid-cols-5 gap-2">
-              {test.questions.map((_, index) => (
+              {test.questions.map((question, index) => (
                 <button
                   key={index}
                   onClick={() => setCurrentQuestion(index)}
@@ -413,9 +444,14 @@ const ClientTest = () => {
                       : answers[index] && answers[index].length > 0
                       ? 'bg-green-100 text-green-800'
                       : 'bg-gray-100 text-gray-800'
-                  } hover:bg-[#a57d68] hover:text-white`}
+                  } hover:bg-[#a57d68] hover:text-white transition-colors`}
+                  title={`Question ${index + 1}: ${question.question.type}`}
                 >
                   {index + 1}
+                  <span className="block text-xs mt-1">
+                    {question.question.type === 'mcq' ? '📝' : 
+                     question.question.type === 'image-test' ? '🖼️' : '🎥'}
+                  </span>
                 </button>
               ))}
             </div>
