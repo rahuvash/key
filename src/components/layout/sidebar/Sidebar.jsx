@@ -34,7 +34,7 @@ const Sidebar = ({ currentPage, setCurrentPage }) => {
           className="h-14 mr-2"
         />
       </div>
-      <nav className="p-4">
+      <nav className="px-4">
         <ul>
           {menuItems.map((item, index) => (
             <li key={index}>
